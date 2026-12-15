@@ -1,0 +1,33 @@
+{
+  "name": "pi-durable-mongo",
+  "version": "0.1.0",
+  "description": "MongoDB storage adapter for @earendil-works/pi-durable: commit log with writer fencing, safe for several pods",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --experimental-strip-types --test --test-timeout=120000 \"test/*.test.ts\"",
+    "mutation": "node --experimental-strip-types scripts/mutation.ts",
+    "bench": "node --experimental-strip-types bench/bench.ts"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-durable": "~1.10.0",
+    "mongodb": ">=6.0.0 <8"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-durable": "1.10.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "mongodb": "^7.0.0",
+    "mongodb-memory-server": "^10.0.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}
