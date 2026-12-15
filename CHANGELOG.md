@@ -8,3 +8,4 @@
 - Batches over 12 MiB are cut into parts; batches over `maxBatchBytes` are refused with `BatchTooLarge`.
 - Errors: `WriterFenced`, `StoragePoisoned`, `SessionLeaseHeld`, `BatchTooLarge`, `LogCorrupt`.
 - Tests: pi-durable conformance (32 cases, both modes), fence, lease, two processes, deferred, large batches, mutation check.
+- `close()` in `deferred` mode throws (`WriterFenced`, or `StoragePoisoned` after an earlier failure) when unflushed batches remain, instead of dropping them silently.

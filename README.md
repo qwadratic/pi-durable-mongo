@@ -40,7 +40,7 @@ await storage.close(context);   // deferred mode: this writes the memory out
 | Mongo writes | one per commit | one transaction per `flush()` / `close()` |
 | Use when | a run must survive a crash or be resumed by another pod | a run can be repeated from its input, and you want the log only at the end |
 
-In `deferred` mode pi-durable is told a commit is durable when it is not. That is the point of the mode and its cost. Call `flush()` at points you cannot afford to lose; `close()` flushes. If the pod dies, or another pod takes the session first, the unflushed batches are gone. The fence still applies: a flush by a replaced writer writes nothing and throws `WriterFenced`.
+In `deferred` mode pi-durable is told a commit is durable when it is not. That is the point of the mode and its cost. Call `flush()` at points you cannot afford to lose; `close()` flushes. If the pod dies, or another pod takes the session first, the unflushed batches are gone. The fence still applies: a flush by a replaced writer writes nothing and throws `WriterFenced`. If the renewal timer saw the takeover first, `flush()` throws `StoragePoisoned` (its `cause` is the `WriterFenced`), and `close()` throws `WriterFenced`. `close()` also throws `StoragePoisoned` when the storage had failed earlier and unflushed batches remain: it never drops them silently.
 
 ## Guarantees
 
@@ -63,6 +63,7 @@ A pod opens a session with a lease (`leaseMs`, default 30 s, server clock). Comm
 
 - The whole session lives in memory and `open` reads the whole log. See the numbers below. For months-long conversations use a record-per-table backend.
 - A batch is stored as JSON in `Binary` parts of at most `partBytes` (12 MiB), inside one transaction, so the 16 MiB document limit does not apply. A batch over `maxBatchBytes` (64 MiB) is refused before anything is written: `BatchTooLarge`, storage poisoned.
+- One `flush()` or `close()` in `deferred` mode is one transaction with all pending batches. MongoDB aborts a transaction that runs longer than `transactionLifetimeLimitSeconds` (default 60 s) and keeps the whole write set in the WiredTiger cache. A 150 MB flush took 1.1 to 1.9 s on a local `mongod` 7.0.24 over loopback. **Not checked on a production cluster:** large flushes there may hit the 60 s limit or cache pressure. Flush often if a run produces hundreds of MB.
 - Transactions need a replica set. A standalone `mongod` does not work.
 - A reopen after a poison waits for the lease unless `close()` ran (it hands the lease back) or you pass `acquireTimeoutMs` or `force`.
 - No TTL, no cleanup of old sessions, no read-only open. Delete a session by removing its documents from both collections while no writer is open.

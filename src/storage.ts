@@ -256,6 +256,10 @@ export class MongoLogStorage implements Storage {
     await this.barrier;
     let flushError: unknown;
     if (this.mode === 'deferred' && !this.failure) await this.flush().catch((e: unknown) => { flushError = e; });
+    // A failure that was set earlier (a fence seen by the renew tick, a failed flush) skips the flush: do not lose the tail silently.
+    else if (this.mode === 'deferred' && this.pending.length > 0) {
+      flushError = this.failure instanceof WriterFenced ? this.failure : new StoragePoisoned(`close(): ${this.pending.length} unflushed batches were lost, storage had failed`, { cause: this.failure });
+    }
     this.closed = true;
     clearInterval(this.timer);
     // Hand the lease back so the next open does not wait; only if the epoch is still ours.
